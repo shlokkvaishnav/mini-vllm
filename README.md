@@ -1,295 +1,172 @@
 # mini-vLLM
 
-A mini vLLM built from scratch. It uses continuous batching, a paged KV cache, and Triton kernels, and is checked token for token against Hugging Face.
+A from-scratch LLM inference engine. It has continuous batching, a paged KV cache, a Triton paged-attention kernel, weight-only quantization and an OpenAI-compatible API. It is a systems engineering project. It is not a research claim.
 
-[![CI](https://github.com/shlokkvaishnav/LLM-Inference-Engine/actions/workflows/ci.yml/badge.svg)](https://github.com/shlokkvaishnav/LLM-Inference-Engine/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)
+![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg) ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)
 
 ## Overview
 
-A from-scratch LLM inference engine implementing the two systems ideas behind
-[vLLM](https://github.com/vllm-project/vllm): **continuous (in-flight) batching** and a
-**block-based, paged KV-cache**. It serves an OpenAI-compatible `/v1/completions` API and is
-verified token-for-token against Hugging Face `transformers`.
+mini-vLLM re-implements the two ideas behind [vLLM](https://github.com/vllm-project/vllm):
+1. **Continuous batching.** The scheduler runs one decode step per tick. New requests join the batch and finished requests leave it. No request waits for the slowest request in a batch.
+2. **Paged KV cache.** The KV cache is one pool of fixed-size blocks. Each sequence has a block table that maps its logical positions to physical blocks. Sequences of different lengths share the pool with no external fragmentation.
 
-### Features
+The engine decodes Llama-family models with a custom Triton kernel on CUDA. It decodes any other Hugging Face causal LM with a dense PyTorch runner. The scheduler, the block manager, the sampler and the API do not depend on the runner.
 
-- **Continuous batching** — a decode step every tick; new requests join and finished ones leave
-  without stalling the rest of the batch.
-- **Paged KV-cache** — a fixed pool of physical blocks with per-sequence block tables, LIFO
-  preemption (recompute) under memory pressure, and a Triton paged-attention kernel on CUDA
-  (PyTorch reference on CPU).
-- **Weight-only quantization** — INT8 and INT4 per-channel quantization with a measured
-  size / quality / speed tradeoff.
-- **OpenAI-compatible API** — FastAPI server with SSE streaming, stop strings, request
-  validation and back-pressure.
-- **Benchmarks** — baseline comparison against Hugging Face `generate()` and a concurrent
-  load test against the running server.
-- **Website** — [shlokkvaishnav.github.io/llm-inference-engine](https://shlokkvaishnav.github.io/llm-inference-engine/),
-  a Next.js app in `web/`. Its home page and scheduler lab run the engine's own scheduling code,
-  ported to TypeScript and checked step by step against the Python engine. The playground streams
-  concurrent completions from your running server. Benchmarks and docs pages are also there.
+The code is about 2,300 lines in `mini_vllm/`. It uses Hugging Face `transformers` for weights, the tokenizer and the prefill pass. It does not wrap vLLM or any other inference library.
+
+## What is implemented
+
+| Feature | Status | Evidence |
+|---|---|---|
+| FCFS continuous batching scheduler | Implemented | `engine/scheduler.py`; `tests/test_scheduler.py`, `tests/test_correctness.py` (CPU, pass) |
+| Memory-pressure preemption (LIFO victim, recompute on resume) | Implemented | `tests/test_engine_robustness.py` (CPU, pass): a preempted run matches an unconstrained run |
+| Block manager (alloc, free, append slot, capacity checks) | Implemented | `kv_cache/block_manager.py`; `tests/test_block_manager.py` (CPU, pass) |
+| Paged attention, PyTorch reference (grouped-query heads) | Implemented | `tests/test_paged_attention.py` (CPU, pass) |
+| Paged attention, Triton kernel | Implemented. Not run on this machine | 10 tests skip without CUDA. Results from a Kaggle T4 are in the git history only (see Results) |
+| `PagedLlamaRunner` (paged decode for Llama on CUDA) | Implemented. Not run on this machine | The real-model test needs CUDA and a download. It skips here |
+| Dense runner (any HF causal LM, any device) | Implemented | `tests/test_correctness.py` matches `model.generate()` token for token |
+| INT8 and INT4 weight-only quantization | Implemented. Memory only, no speed gain | `tests/test_quantization.py` (pass). It dequantizes before each matmul |
+| OpenAI-style `/v1/completions` with SSE, stop strings, validation, back-pressure | Implemented | `tests/test_api_server.py`, `tests/test_cors.py` (pass) |
+| Browser scheduler lab (TypeScript port of the scheduler) | Implemented | `web/`; `npm test` checks the port against traces of the Python engine (5 tests, pass) |
+| Prefix caching | **Planned.** `ref_count` is reserved in `PhysicalBlock` and unused | none |
+| Fused low-precision GEMM | **Planned** | none |
+| Paged prefill kernel | **Planned.** Prefill runs as one dense Hugging Face forward pass | none |
+| Chat endpoint, auth, rate limits, multi-process serving | **Not planned** | none |
 
 ## How it works
 
-### Continuous batching
-Standard batching waits for a full batch before running, then releases the whole batch
-when the *slowest* sequence finishes — wasting GPU time whenever sequences differ in length.
-Continuous batching runs a decode step every tick, admitting new sequences and retiring
-finished ones without stalling the rest. The scheduler decides each step which sequences
-run, which wait, and which (under memory pressure) get preempted. A preempted sequence has
-its blocks freed and is re-prefilled from its prompt plus the tokens generated so far when
-it is admitted again.
-
-### Paged KV-cache
-The KV-cache (the key and value tensors every attention layer accumulates) grows with
-sequence length. Allocating a contiguous buffer per sequence fragments memory badly and caps
-batch size. Paged KV-cache treats the cache like OS virtual memory: a fixed pool of physical
-blocks, each holding `block_size` token slots, with a per-sequence block table mapping logical
-positions to physical storage. Sequences of wildly different lengths share the same pool
-without fragmentation.
-
-### Architecture
-
 ```
-┌──────────────────────────────────────────────────────────┐
-│                        API layer                          │
-│          POST /v1/completions  (FastAPI + SSE)            │
-└────────────────────────────┬─────────────────────────────┘
-                             │
-┌────────────────────────────▼─────────────────────────────┐
-│  AsyncLLMEngine — one background task steps the engine    │
-│  and fans tokens out to a per-request stream              │
-└────────────────────────────┬─────────────────────────────┘
-                             │
-┌────────────────────────────▼─────────────────────────────┐
-│                         LLMEngine                         │
-│                                                           │
-│   ┌──────────────────┐      ┌───────────────────────┐    │
-│   │    Scheduler     │◄────►│     Block Manager      │    │
-│   │ admit / preempt  │      │ physical block pool +  │    │
-│   │ every step       │      │ per-sequence tables    │    │
-│   └────────┬─────────┘      └───────────────────────┘    │
-│            │                                              │
-│   ┌────────▼───────────────────────────────────────┐    │
-│   │ Runner                                          │    │
-│   │   ModelRunner       dense KV cache (CPU / any)  │    │
-│   │   PagedLlamaRunner  paged KV + Triton kernel    │    │
-│   │                     (Llama models on CUDA)      │    │
-│   └────────┬───────────────────────────────────────┘    │
-│            │                                              │
-│   ┌────────▼────────────────────┐                        │
-│   │ Model + weights (loader.py) │  TinyLlama-1.1B, GPT-2 │
-│   └─────────────────────────────┘                        │
-└──────────────────────────────────────────────────────────┘
+ POST /v1/completions (FastAPI, SSE)
+            |
+ AsyncLLMEngine   one background task steps the engine, fans tokens out per request
+            |
+ LLMEngine        loop: scheduler.step() -> prefill new -> decode running -> free finished
+      |                          |
+ Scheduler  <---------->  BlockManager
+ admit / preempt          pool of blocks + per-sequence block tables
+      |
+ Runner   ModelRunner       dense KV cache, any model, any device
+          PagedLlamaRunner  paged KV cache + Triton kernel (Llama, CUDA)
 ```
 
-**Attention kernel path**
-- CPU (development and tests): standard PyTorch scaled dot-product attention.
-- CUDA: custom Triton paged-attention kernel (`PagedLlamaRunner`).
+### Design decisions
+
+- **Admission never preempts.** The scheduler preempts only when a running sequence cannot get a block for its next token. Admission never evicts a running sequence to make room. Without this rule, admitting B by evicting A and then re-admitting A by evicting B can loop forever.
+- **Preempt by recompute.** A preempted sequence loses its blocks. It goes to the front of the waiting queue. It re-prefills from its prompt plus the tokens it already made. This is the recompute policy of vLLM. It avoids a CPU swap space.
+- **Head-of-line blocking.** If the head of the waiting queue does not fit, later requests wait too. This keeps the policy simple and fair. It can waste capacity when a short request could fit.
+- **Decode-only paged kernel.** The Triton kernel handles one query token per sequence. It uses online softmax over the block table, so it never builds a contiguous K or V tensor. One program runs per (sequence, head). Query head `h` reads KV head `h // group`, so the pool is never expanded to the query-head count.
+- **Bounded recompiles.** The compile-time block count rounds up to a power of two. A growing context reuses a small set of compiled kernels.
+- **A reference kernel is the oracle.** `paged_attention_reference` is pure PyTorch and simple enough to read. The Triton kernel is tested against it.
+- **Verify against Hugging Face.** Every decode path is tested token for token against `model.generate()`. Quantization is tested against a calibrated error bound.
 
 ## Results
 
-All GPU numbers are from a Kaggle T4 (16 GB VRAM) with TinyLlama-1.1B in fp16 (benchmarks
-last re-run 8 Oct 2026 on the current code).
+### Measured on this machine (Apple M5 CPU, 2026-12-11, restoration run)
 
-### Correctness
+**Tests.** `pytest tests/` gives 48 passed and 11 skipped, in 150 s. Python 3.12, torch 2.15.0, transformers 5.27.0. The 11 skips need CUDA: 10 Triton kernel tests and 1 real-model paged run with a TinyLlama download. `cd web && npm test` gives 5 passed.
 
-Decode paths are verified token-for-token (or, for quantization, within a calibrated error
-bound) against a Hugging Face `transformers` ground truth. **50/50 tests pass on the GPU**
-with none skipped (last run: 8 Oct 2026). On CPU the same suite gives 39 passed and 11 skipped;
-the skipped tests (Triton kernel, real-model paged decode) need CUDA.
+**KV memory utilization** (`benchmarks/kv_memory_utilization.py`). This drives the real `BlockManager` with a seeded lognormal length workload (256 sequences, median 200 tokens, sigma 0.8, mean 272). It counts token slots. It does not measure speed or GPU memory. The length distribution is an assumption of the script.
 
-| Suite | Tests | What it proves |
-|---|---|---|
-| Dense runner correctness | 3/3 | single, batched and continuous-batch decode match `model.generate()` exactly |
-| Block manager, scheduler, paged attention (incl. Triton, GQA) | 23/23 | block allocation, LIFO preemption under memory pressure, paged attention (including grouped-query heads and non-power-of-two block tables) matches dense attention on scattered blocks |
-| Paged runner (`PagedLlamaRunner`, real model) | 4/4 | full paged decode path matches HF on GPU with real weights; batched sampling equals per-sequence sampling |
-| Quantization | 6/6 | INT8/INT4 round-trip and model-level error bounds |
-| API server (real model + `PagedLlamaRunner`) | 8/8 | streaming equals non-streaming, concurrent requests match solo runs, bad parameters / oversized / empty prompts rejected, stop strings truncate output |
-| Engine robustness | 6/6 | preemption recompute matches an unconstrained run, abort while waiting, engine-loop failure propagates and recovers, stop strings spanning several tokens |
-
-### Quantization tradeoff
-
-Weight-only symmetric per-channel quantization (dequantize on the fly before each matmul —
-see [`mini_vllm/quantization/quantize.py`](mini_vllm/quantization/quantize.py) for why this
-shrinks memory but does not speed up compute):
-
-| | Size | Quality (cos-sim vs fp16) | Speed |
+| Block size | Paged utilization | Contiguous (reserve 2048 slots per sequence) | Contiguous slots / paged slots |
 |---|---|---|---|
-| fp16 | 1937.8 MB | 1.0000 (baseline) | 149.7 tok/s |
-| INT8 | 970.5 MB (2x smaller) | 1.0000 | 41.9 tok/s (3.6x slower) |
-| INT4 | 486.0 MB (4x smaller) | 0.9785 | 22.2 tok/s (6.7x slower) |
+| 8 | 0.987 | 0.133 | 7.4 |
+| 16 | 0.973 | 0.133 | 7.3 |
+| 32 | 0.947 | 0.133 | 7.1 |
 
-Size and quality are deterministic. Speed is measured after an untimed warm-up and still varies
-by roughly ±10% between runs (fp16 measured 133–160 tok/s across runs).
+**CPU throughput smoke test** ([`benchmarks/results/baseline_hf_cpu_gpt2_2026-12-11.md`](benchmarks/results/baseline_hf_cpu_gpt2_2026-12-11.md)). GPT-2, 8 prompts, 32 output tokens, one run, no repeats. mini-vLLM (dense runner) gets 116.8 tok/s. Naive Hugging Face `generate()` gets 115.0 tok/s. Statically batched `generate()` gets 523.8 tok/s. On CPU the dense runner makes one forward pass per sequence per step, so it equals the naive baseline and loses to batched `generate()`. The paged runner removes this cost, but only on CUDA. This run shows the CPU path is correct. It does not show good performance.
 
-Naive dequantize-on-the-fly pays a dequantization step per matmul without saving memory
-bandwidth during compute, so the memory saving is real but decode is *slower*. A genuine
-speedup needs a fused low-precision GEMM kernel that never materializes the full-precision
-weight, which is not implemented.
+### Recorded in git history, not re-run here
 
-### End-to-end throughput vs baselines
+The 2026-10-08 README recorded GPU results from a Kaggle T4 with TinyLlama-1.1B in fp16: 50 of 50 tests pass with none skipped, and the tables below. The Kaggle notebook is `notebooks/kaggle_gpu_benchmarks.ipynb`. No GPU was available for the restoration, so **these numbers are not re-verified**. Run-to-run variation on that machine was about 10%.
 
-`benchmarks/baseline_hf.py` — 8 prompts, output length 32:
+| System (8 prompts, 32 output tokens) | tok/s |
+|---|---|
+| HF `generate()`, sequential | 42.1 |
+| HF `generate()`, batched | 305.7 |
+| mini-vLLM, `max_batch_size=4` | 157.0 |
+| mini-vLLM, `max_batch_size=8` | 325.3 |
 
-| System | Throughput (tok/s) | Wall-clock (s) | Peak GPU mem | Notes |
-|--------|--------------------|-----------------|--------------|-------|
-| HF `generate()` — naive | 42.1 | 6.09 | 2212 MB | sequential, one prompt at a time |
-| HF `generate()` — batched | 305.7 | 0.84 | 2223 MB | single call, all 8 prompts batched |
-| **mini-vLLM** (`max_batch_size=4`) | 157.0 | 1.63 | 2401 MB | continuous batch + paged KV |
-| **mini-vLLM** (`max_batch_size=8`) | 325.3 | 0.79 | 2405 MB | all 8 prompts in the batch, like HF batched |
-| vLLM | — | — | — | opt-in (`--compare-vllm`), not run |
+| Concurrency | P50 TTFT (ms) | Throughput (tok/s) |
+|---|---|---|
+| 1 | 32 | 39.2 |
+| 4 | 142 | 133.4 |
+| 8 | 130 | 260.9 |
+| 16 | 658 | 242.5 |
 
-With the whole prompt set in one batch (`max_batch_size=8`) mini-vLLM matches batched HF
-(325.3 vs 312.3 tok/s in that run, within run-to-run noise) and is about 7.6x faster than
-naive HF. With `max_batch_size=4` only half the prompts run at a time, so it is slower.
-Absolute numbers shift between Kaggle sessions (the HF baselines moved by about 15% between
-the last two runs), so compare rows within one run, not across runs.
+| Quantization | Size | Cosine similarity vs fp16 | Speed |
+|---|---|---|---|
+| fp16 | 1938 MB | 1.0 | 149.7 tok/s |
+| INT8 | 971 MB | 1.0000 | 41.9 tok/s |
+| INT4 | 486 MB | 0.9785 | 22.2 tok/s |
 
-**What changed from the previous run** (same hardware and settings, mini-vLLM at
-`max_batch_size=8`: 209.8 -> 325.3 tok/s, i.e. 0.81x -> 1.04x of batched HF; peak GPU memory
-2463 -> 2405 MB): the decode path no longer expands the whole K/V pool to the query-head count
-for every layer on every step (the attention kernel now maps each query head to its KV head,
-grouped-query style); K/V writes are one indexed assignment per layer instead of a
-per-sequence loop; the batch is sampled with a single device sync; and the Triton kernel's
-compile-time block count is rounded up to a power of two to bound recompiles. These changes
-were applied together, so the individual contribution of each has not been measured.
-
-**Warm-up matters.** The first mini-vLLM run in a fresh process is far slower than the rest:
-in a repeated-run experiment on the same T4 it took 14.0 s (18 tok/s), then 1.8 s (about
-140 tok/s) three times in a row. The benchmark scripts therefore run one untimed warm-up first.
-We have not isolated what the first run pays for; a Triton kernel compile is the likely part.
-
-Remaining known overhead (not profiled): `PagedLlamaRunner.decode_batch` still loops over
-Llama's 22 layers in Python, and prefill still runs through the dense Hugging Face forward.
-
-### Concurrent load test
-
-`benchmarks/load_test.py` against the running server, ramped concurrency:
-
-| Concurrency | P50 TTFT (ms) | P95 TTFT (ms) | P99 TTFT (ms) | Throughput (tok/s) |
-|---|---|---|---|---|
-| 1 | 32 | 32 | 32 | 39.2 |
-| 2 | 61 | 86 | 88 | 68.1 |
-| 4 | 142 | 143 | 143 | 133.4 |
-| 8 | 130 | 132 | 132 | 260.9 |
-| 16 | 658 | 1247 | 1247 | 242.5 |
-
-Throughput climbs up to concurrency 8 (the server's default `max_batch_size`) and then
-plateaus, while time-to-first-token stays low up to 8 and rises sharply at 16 as requests
-queue — continuous batching under varying concurrent load, a more realistic measure than one
-fixed static batch. The server was warmed up before the ramp.
-
-Benchmark CSV, PNG and JSON outputs are gitignored; regenerate them with the scripts in
-`benchmarks/` or the Kaggle notebook.
+The 2026-10-08 GQA optimization raised mini-vLLM at batch 8 from 209.8 to 325.3 tok/s. The commit changed four things at once, so no single change has a measured share. No comparison with real vLLM was ever run.
 
 ## Run it locally
 
 ```bash
-# Install (CPU development — no GPU needed)
-pip install -e ".[dev]"      # add ".[bench]" for the load-test chart, ".[gpu]" for Triton
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"            # CPU. Add ".[gpu]" for Triton, ".[bench]" for the load-test chart
+pytest tests/ -v                   # CPU subset; CUDA tests skip
 
-# Run the tests (CPU-safe subset; GPT-2 and a tiny random Llama)
-pytest tests/ -v
-
-# Run the API server (defaults to TinyLlama on CUDA if available, else CPU)
 MINI_VLLM_MODEL=gpt2 MINI_VLLM_DEVICE=cpu uvicorn mini_vllm.api.server:app
-```
 
-### Configuration
-
-The server reads these environment variables at startup:
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `MINI_VLLM_MODEL` | `TinyLlama/TinyLlama-1.1B-Chat-v1.0` | Hugging Face model name or local path |
-| `MINI_VLLM_DEVICE` | `cuda` if available, else `cpu` | Device to run on |
-| `MINI_VLLM_MAX_BATCH_SIZE` | `8` | Maximum sequences decoded together |
-| `MINI_VLLM_NUM_BLOCKS` | `512` | KV-cache blocks in the pool (paged runner only) |
-| `MINI_VLLM_BLOCK_SIZE` | `16` | Token slots per block (paged runner only) |
-| `MINI_VLLM_CORS_ORIGINS` | none | Comma-separated browser origins allowed to call the API, for example `https://shlokkvaishnav.github.io` for the playground. No CORS headers when unset. |
-
-The paged runner is used for Llama-family models on CUDA; everything else uses the dense
-runner. Prompt length plus `max_tokens` is capped at 2048 tokens and at the KV pool size.
-
-### API
-
-```bash
-curl http://localhost:8000/v1/completions \
-  -H "Content-Type: application/json" \
+curl http://localhost:8000/v1/completions -H "Content-Type: application/json" \
   -d '{"model": "gpt2", "prompt": "The capital of France is", "max_tokens": 16, "temperature": 0}'
 ```
 
-Set `"stream": true` for server-sent events. Supported fields: `max_tokens`, `temperature`,
-`top_p`, `top_k`, `stop` (string or list), `stream`. `prompt` may be a string or a list of strings;
-a list returns one choice per prompt (`index` matches the position), and when streaming the
-per-prompt chunks are interleaved. Responses carry `usage` (`prompt_tokens`, `completion_tokens`,
-`total_tokens`); a stream ends with a chunk that has an empty `choices` list and the `usage`.
-Errors: `400` for an empty prompt or one that cannot fit (any bad prompt in a list rejects the
-whole request); `422` for out-of-range parameters; `503` when the waiting queue is full.
-`GET /v1/models` lists the loaded model and `GET /health` reports its status.
+Set `"stream": true` for server-sent events. Fields: `max_tokens`, `temperature`, `top_p`, `top_k`, `stop`, `stream`. `prompt` can be a string or a list. Errors: `400` for an empty or oversized prompt, `422` for bad parameters, `503` when the waiting queue is full. `GET /v1/models` and `GET /health` also work.
 
-### Docker
+| Variable | Default | Meaning |
+|---|---|---|
+| `MINI_VLLM_MODEL` | `TinyLlama/TinyLlama-1.1B-Chat-v1.0` | Hugging Face model or local path |
+| `MINI_VLLM_DEVICE` | `cuda` if available, else `cpu` | Device |
+| `MINI_VLLM_MAX_BATCH_SIZE` | `8` | Sequences decoded together |
+| `MINI_VLLM_NUM_BLOCKS` | `512` | Blocks in the KV pool (paged runner) |
+| `MINI_VLLM_BLOCK_SIZE` | `16` | Token slots per block (paged runner) |
+| `MINI_VLLM_CORS_ORIGINS` | none | Allowed browser origins |
 
-```bash
-docker compose up api        # GPU (needs the NVIDIA Container Toolkit), port 8000
-docker compose up api-cpu    # CPU only, port 8001
-```
+Benchmarks: `benchmarks/baseline_hf.py`, `benchmarks/load_test.py`, `benchmarks/quantization_report.py`, `benchmarks/kv_memory_utilization.py`. Use a CUDA machine for the first three to get meaningful numbers. Docker files for GPU and CPU are in the repo.
 
 ## Tests
 
 ```bash
-pytest tests/ -v                       # CPU subset
-cd web && npm test                     # the website's scheduler port against the Python engine
+pytest tests/ -v      # 59 tests; 48 pass and 11 skip on CPU
+cd web && npm ci && npm test
 ```
 
-- `web/tests/make_golden.py` records step-by-step traces of the real `LLMEngine`, `Scheduler`
-  and `BlockManager` (no model needed). The vitest test checks that `web/lib/sim.ts` reproduces every
-  step: queues, preemptions, block IDs and lengths.
-
-- GPU-only tests (Triton kernel, real-model paged decode) skip cleanly without CUDA.
-- `MINI_VLLM_TEST_MODEL` / `MINI_VLLM_TEST_DEVICE` select the model and device for the
-  correctness tests; the API tests read `MINI_VLLM_MODEL` / `MINI_VLLM_DEVICE`, the same
-  variables the server uses.
-- `transformers` is supported from 4.45; CI runs the latest 5.x on CPU and the Kaggle GPU run
-  pins 4.46.3. The notebook [`notebooks/kaggle_gpu_benchmarks.ipynb`](notebooks/kaggle_gpu_benchmarks.ipynb)
-  runs the full suite and the benchmarks on a Kaggle T4 end to end.
+GPU-only tests skip when CUDA is missing. They need a GPU run before any claim about the Triton path. `MINI_VLLM_TEST_MODEL` and `MINI_VLLM_TEST_DEVICE` select the model and device. A passing test suite shows correctness against Hugging Face. It does not show performance.
 
 ## Limitations
 
-- Prefix caching is not implemented (block `ref_count` is reserved for it).
-- The paged runner supports Llama-family models on CUDA only; other models use the dense runner.
-- Quantization saves memory but is slower than fp16 (see above).
-- There is no chat endpoint, authentication or rate limiting.
-- The server is a single process holding one model; running several uvicorn workers loads
-  one copy per worker.
+- The Triton kernel and the paged runner have no result from this restoration. Their GPU evidence is a README from 2026-10-08.
+- No prefix caching. No fused quantized GEMM. Quantization saves memory and slows decode.
+- Prefill is one dense Hugging Face forward pass. The decode loop still runs a Python loop over layers.
+- The paged runner supports Llama-family models on CUDA only.
+- One process holds one model. There is no chat endpoint, auth or rate limit.
+- No head-to-head result against vLLM exists.
+- The `web/` site has an old `basePath` (`/llm-inference-engine`). Set `NEXT_BASE_PATH` when you deploy it.
 
 ## Repo layout
 
 ```
 mini_vllm/
-  engine/         scheduler (+ preemption), sequence state machine,
-                   LLMEngine (sync) + AsyncLLMEngine (streaming server)
-  kv_cache/       block manager, paged attention
-                   (PyTorch reference + Triton kernel)
-  model/          weight loading (swappable), dense ModelRunner,
-                   PagedLlamaRunner (paged decode for Llama models)
-  quantization/   INT8/INT4 weight-only quantization primitives +
-                   QuantizedLinear + quantize_model()
-  api/            FastAPI server (SSE streaming) + OpenAI protocol types
-  sampling/       greedy / top-k / top-p token sampling
-benchmarks/       quantization report, baseline comparison, load test
-tests/            correctness and unit tests (CPU-safe; GPU-only tests skip
-                   without CUDA)
-notebooks/        Kaggle GPU notebook: tests + benchmarks, self-contained
-web/              website (Next.js static export): lib/sim.ts is the TypeScript port of the
-                   scheduler, tests/ checks it against traces of the Python engine
-Dockerfile        GPU image          docker-compose.yml   api / api-cpu services
-Dockerfile.cpu    CPU image
+  engine/        scheduler, sequence state, LLMEngine, AsyncLLMEngine
+  kv_cache/      block manager, paged attention (reference and Triton)
+  model/         loader, dense ModelRunner, PagedLlamaRunner
+  quantization/  INT8/INT4 primitives, QuantizedLinear
+  api/           FastAPI server and protocol types
+  sampling/      greedy, top-k, top-p
+benchmarks/      baseline comparison, load test, quantization report, KV memory
+tests/           correctness and unit tests
+notebooks/       Kaggle GPU notebook
+web/             Next.js scheduler lab (TypeScript port of the scheduler)
+RESTORATION.md   where this code came from and why it left
 ```
+
+## History
+
+The history is the original history. The first commit is 2026-06-22. The code lived in `llm-inference-engine`, then `layer-skip-refusal`, then `pruning-refusal-tradeoff`. See [`RESTORATION.md`](RESTORATION.md).
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. Versions before 2026-11-01 of the original repository were MIT. This restoration keeps that license.
