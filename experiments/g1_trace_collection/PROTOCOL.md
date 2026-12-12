@@ -100,4 +100,6 @@ On the authorized machine: `sh setup_env.sh WORKDIR` then `sh run_all.sh WORKDIR
 - Whole-block and other granularities that change which tokens are kept need a policy run. G1 does not test their effect on quality.
 
 ## Change log
-(empty)
+Operational entries only. None of them changes the matrix, the criteria or the budget.
+- 2026-12-12: Execution environment confirmed by the owner: server alias `digixlt`, one RTX 5000 Ada (32 GB), workspace `shlok/mini_vllm_compute/`, hard cap 4 h. Isolated venv with pinned `torch==2.7.1`, `transformers==4.55.4`, `accelerate==1.10.1`, `numpy==2.2.6` (full list in `requirements.lock`). Model snapshot pinned to revision `ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562`, loaded from a local folder, offline. `setup_env.sh` and `run_all.sh` updated for this (pins, local model path, `OMP_NUM_THREADS=1`, `nice -n 19`).
+- 2026-12-13 (operational, no change of design): the run used 25 prompts through the predeclared reduction rule, batch 25, three runs in parallel, no pilot stage, no extra seeds. Details: `G1_REPORT.md` section 6.

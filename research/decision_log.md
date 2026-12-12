@@ -17,5 +17,6 @@
 | 2026-12-12 | Owner approves G1 as a bounded exploratory trace-collection run (1 model, about 100 MATH prompts, full cache, R-KV, StreamingLLM; 3 h target, 4 h hard cap; no new algorithm; no engine change). Queued until an authorized GPU exists. H2O is not used: the pinned baseline does not run in decode. | `experiments/g1_trace_collection/PROTOCOL.md`, `QUEUE.md` |
 | 2026-12-12 | Correction: the G0 records came from the FlashInfer paged engine of the R-KV repository, not from a HuggingFace harness. G0 numbers are unchanged. | `experiments/g0_ranking_feasibility/PROVENANCE.md` |
 | 2026-12-12 | After the gates: no topic frozen. Provisional lead R2 with R1's weak form as a second half. Next: G1 trace collection when a GPU exists. | `topic_selection/R1_R2_FEASIBILITY_DECISION_2026-12-12.md` |
+| 2026-12-13 | G1 done (25 prompts after the size rule; no extra seeds). Pre-declared criteria: Q1 fails (R2 numbers retired), Q2 yes but simulated and mostly published, Q5 fails. Recommendation: retire the R1/R2 pair as a full empirical paper. No further feasibility study. Owner decides next step. | `experiments/g1_trace_collection/G1_REPORT.md` |
 
 Earlier decisions are in `provenance/DECISIONS_EXCERPT.md`.

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | **QUEUED. Prepared. Not started.** |
+| Status | **DONE 2026-12-13.** See `G1_REPORT.md`. |
 | Approved | 2026-12-12, by the owner, as a bounded exploratory trace-collection experiment |
 | Waiting for | An authorized GPU environment. None exists now: this Mac has no CUDA device, and no GPU host was named for this experiment. |
 | Budget | Target 3 h, hard cap 4 h of GPU wall-clock (`PROTOCOL.md` section 6) |

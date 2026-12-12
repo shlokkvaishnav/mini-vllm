@@ -26,8 +26,9 @@ for i, t in tr.items():
         if k.shape[-1] != t["budget"]: bad.append((i, e, "wrong slot count"))
         elif (k[k >= 0] >= T).any(): bad.append((i, e, "position beyond event length"))
         elif k.shape[-1] > 8 and not all(set(range(T - 8, T)) <= set(h[h >= 0].tolist()) for l in k for h in l if t["method"] == "rkv"): bad.append((i, e, "newest window missing"))
-    n_ev = int(max(0, (t["P"] + t["n"] - t["budget"]) // 128))
-    if abs(len(t["totals"]) - n_ev) > 2: bad.append((i, -1, f"event count {len(t['totals'])} vs expected about {n_ev}"))
+    full = t["pad"] + t["P"] + t["n"]                       # the padded cache length is what triggers a compaction
+    n_ev = int((full - t["budget"]) // 128 + 1) if full >= t["budget"] else 0
+    if abs(len(t["totals"]) - n_ev) > 1: bad.append((i, -1, f"event count {len(t['totals'])} vs expected about {n_ev}"))
 print(f"- trace consistency problems: {len(bad)} {bad[:5]}")
 ok = (same == len(ids)) if "--greedy" in sys.argv else (same >= 0.95 * len(ids))
 print(f"\n**Result: {'PASS' if ok and not bad else 'FAIL'}**")

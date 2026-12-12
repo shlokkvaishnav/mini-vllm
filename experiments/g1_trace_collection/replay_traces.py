@@ -25,7 +25,9 @@ def load_traces(trace_dir):
     for f in sorted(glob.glob(os.path.join(trace_dir, "req*.npz"))):
         z = np.load(f)
         idx = int(os.path.basename(f)[3:6])
-        out[idx] = dict(P=int(z["prompt_len"]), n=int(z["n_gen"]), stopped=bool(z["stopped"]),
+        kp = z["kept"].astype(np.int64)
+        live = (kp >= 0).sum(-1).mean(axis=(1, 2)) if kp.ndim == 4 and kp.shape[0] else np.zeros(0)     # live tokens per head at each event (left-padding slots excluded)
+        out[idx] = dict(P=int(z["prompt_len"]), n=int(z["n_gen"]), stopped=bool(z["stopped"]), pad=int(z["pad_len"]), live=live,
                         totals=z["event_total_len"].astype(np.int64), kept=z["kept"].astype(np.int64),
                         budget=int(z["budget"]), method=str(z["method"]))
     return out
@@ -77,17 +79,19 @@ def kept_views(tr, view):
     return sets
 
 
-def logical_len(P, n, totals, budget):
+def logical_len(P, n, totals, budget, live=None):
     """Per-head live tokens after g generated tokens (what a per-head policy 'holds' logically)."""
     g = np.arange(n + 1); L = P + g
     first = [int(T) - P for T in totals if 0 < int(T) - P <= n]
+    if first and live is not None: live = live[:len(first)] if len(live) >= len(first) else live
     if first:
         f = first[0]
         L = np.where(g < f, P + g, 0)
         ge = np.array(first)
         for i, e in enumerate(first):
             end = first[i + 1] if i + 1 < len(first) else n + 1
-            L[e:end] = budget + np.arange(end - e)
+            k = (live[i] if live is not None else budget)
+            L[e:end] = k + np.arange(end - e)
     return L
 
 
