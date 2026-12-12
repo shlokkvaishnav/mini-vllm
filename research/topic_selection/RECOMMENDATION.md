@@ -1,6 +1,6 @@
 # Ranking and recommendation
 
-Status: recommendation. The owner has not selected a topic. No experiment was run. No large model was downloaded. Mini-vLLM was not modified.
+Status: recommendation. The owner provisionally selected C1 on 2026-12-12 and has not frozen the contribution. A focused check followed: see `FOCUSED_LITERATURE_2026-12-12.md`. It lowers the novelty of block-granular reclamation (C5). No experiment was run. No large model was downloaded. Mini-vLLM was not modified.
 
 ## Ranking
 Scores come from [`CANDIDATES.md`](CANDIDATES.md). Total is the plain sum (max 25). The weights are equal. The ranking is my judgement.

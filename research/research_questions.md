@@ -1,11 +1,19 @@
 # Research questions
 
-Status: proposed. Pending selection by the owner. See `topic_selection/RECOMMENDATION.md`.
+Status: C1 is the owner's provisional working direction (2026-12-12). The final contribution is not frozen. See `topic_selection/RECOMMENDATION.md` and `topic_selection/FOCUSED_LITERATURE_2026-12-12.md`.
 
 ## Previous direction
 Mini-vLLM was a standalone engineering project (paged KV cache, continuous batching, Triton kernel). It had no research claim. Earlier preparation (E2, Q2, Q3) studied KV eviction, generation caps and scheduling with external tools, not with the engine.
 
-## Proposed direction
+## Working direction
+Working title: *Beyond Memory Savings: Interactions Between KV-Cache Eviction, Generation Budgets, and Reasoning Goodput.* "Goodput" in the title means CAT as defined in [`METRICS.md`](METRICS.md). The work studies existing eviction policies. It does not propose a new one.
+
+**Scientific question.** Can KV-cache compression lower memory per request, yet raise generation length, truncation, non-termination or resource occupancy enough to cancel its serving benefit?
+
+**Narrowest open question (Q-core).** For existing policies on a reasoning model at fixed GPU and memory, does the policy ranking change with the generation cap, and does the ranking by accuracy differ from the ranking by CAT under an open-loop arrival process? Literature check: [`topic_selection/FOCUSED_LITERATURE_2026-12-12.md`](topic_selection/FOCUSED_LITERATURE_2026-12-12.md).
+
+**Conditional question (Q-block).** On long reasoning traces, at equal logical budget and with physical reclamation, does eviction granularity change termination and CAT? Asked only after Stage A shows policy effects and a full-text check of vToken, PagedEviction and KV-Compress leaves it open.
+
 An empirical study of interactions between KV-cache compression, generation budgets and serving load for reasoning models.
 
 **Central question.** At fixed GPU, memory and offered load, how do eviction policy, cache budget and generation cap together set correct-answer throughput? Does the ranking of policies by tokens per second survive when the metric counts only correct, completed answers?
@@ -17,14 +25,16 @@ An empirical study of interactions between KV-cache compression, generation budg
 Each is two-sided in the SPEC. Negative outcomes are reported.
 
 ## Stages
-| Stage | Question | Equals |
-|---|---|---|
-| A | Cap x policy x budget accuracy and termination (censoring-aware) | Candidate C2 / E2 |
-| B | Engine cost curves with compression active | Calibration |
-| C | Correct-answer throughput under offered load | Candidate C1 |
+Each stage can end in its own paper or in a negative result. Do not assume one paper. The evidence decides.
+| Stage | Question | Equals | Possible standalone result |
+|---|---|---|---|
+| A | Cap x policy x budget accuracy and termination (censoring-aware) | C2 / E2 | Yes: ranking stability across caps |
+| B | Mechanism: why runs do not stop (restoration, random controls, hold-time) | Q2 | Only if A shows an effect |
+| C | Engine cost curves and CAT under open-loop load | C1 | Yes, if ranking reversal or crossover |
+| D | Cross-engine validation (second engine, and Mini-vLLM block ablation if Q-block is open) | Validation | Supports C or stands as a small systems note |
 
 ## Relation to the engine
-The headline experiments use external engines and libraries (R-KV, kvpress, vLLM). Mini-vLLM stays an engineering instrument and is not required. Do not claim that any experiment used it unless it did.
+The headline experiments use external engines and libraries (R-KV, kvpress, vLLM). Mini-vLLM stays an engineering instrument and is not required. Its only possible scientific role is Q-block (controlled block-size and granularity ablation with exact block accounting), and only with cross-engine validation. Its GPU path is unverified. Do not claim that any experiment used it unless it did.
 
 ## Evidence map
 | Evidence | Location | Status |

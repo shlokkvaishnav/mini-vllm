@@ -7,5 +7,10 @@
 | 2026-12-12 | Add research preparation under `research/` and `experiments/`. Keep it separate from the engine. | Owner request. |
 | 2026-12-12 | Run a literature-driven topic selection. Recommend C1 with C2 as Stage A. Do not select it. | Owner request. Selection is the owner's. |
 | 2026-12-12 | Do not use Mini-vLLM for the headline experiments. | Q2 design and the literature: external engines give library-grade policies and comparable numbers. |
+| 2026-12-12 | Owner provisionally selects C1 as the working direction. The final contribution stays open. Working title: *Beyond Memory Savings: Interactions Between KV-Cache Eviction, Generation Budgets, and Reasoning Goodput.* | Owner decision. Stages may end in separate papers. |
+| 2026-12-12 | Study existing eviction policies. Do not design a new one. | Owner decision. |
+| 2026-12-12 | Define CAT precisely and label evidence M, S, A or R. See `METRICS.md`. | Owner request. Separates logical from physical savings and real from simulated results. |
+| 2026-12-12 | Focused literature check: block-granular reclamation is partly covered (vToken, PagedEviction, KV-Compress, abstract level). Q-block becomes conditional. | `topic_selection/FOCUSED_LITERATURE_2026-12-12.md` |
+| 2026-12-12 | Add a legacy-replica archive step outside this repository. No effect on Mini-vLLM. | Owner request. Archive kept in a local folder, not on GitHub. |
 
 Earlier decisions are in `provenance/DECISIONS_EXCERPT.md`.

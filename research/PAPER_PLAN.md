@@ -36,3 +36,18 @@ Q3 is not ready for a paper. It may end as a note or be dropped.
 - Measured decode-step latency against batch size and KV load for Q3 (requires a GPU).
 - A physical-eviction path in the block manager, as a later serving-realism step for E2. This is not in the source plans. It is a possibility only.
 Neither has been built or run.
+
+## C1 working direction: evidence required to justify a paper (added 2026-12-12)
+
+The stages can end in separate papers. The evidence decides. Nothing below is done.
+
+| Claim a paper could make | Minimum evidence | Kills the claim if |
+|---|---|---|
+| **A.** Policy ranking changes with the generation cap | Stage A on at least 2 model families, at least 3 caps, at least 3 budgets, at least 3 seeds, 500 prompts or more. Censoring-aware analysis. Rank correlation across caps with a prompt-clustered interval. A reproduction of one published row (Stage 0). | Rankings agree across caps within the interval. Then report a null result on cap sensitivity. |
+| **B.** Non-termination, not wrong reasoning, drives the cost | Stage B controls (random-token and restoration arms). Classified cap-hit runs. Hold time and blocks held by non-terminating runs, label M. | EpiKV already shows this for one policy. Claim only a new part: serving cost, or more policies. |
+| **C.** Ranking by tokens per second differs from ranking by CAT under open-loop load | Real runs (label M) at 3 or more load points in vLLM. Engine cost curves with compression active. Simulator validation error below the effect size. CAT, tokens per second, and occupancy waste per policy. | Rankings agree within the interval. Or simulator error exceeds the effect. |
+| **D.** Granularity or block size changes termination and CAT | Q-block design card. Full-text check that vToken, PagedEviction and KV-Compress leave it open. Verified GPU path in Mini-vLLM. Repeat in vLLM. | Granularity changes only memory use. Or the effect disappears in vLLM. |
+
+Common requirements: at least two model families, frozen SPEC and analysis hashes, all cells reported, negative results kept, label M/S/A/R on every number, no use of Mini-vLLM unless a run used it. A venue is not chosen. A group has not approved anything.
+
+Novelty limits to state in any draft: length inflation (Gao, SkipKV), looping to the cap (EpiKV), generation-length dependence of throughput (Random Attention), accuracy-aware serving without eviction (2510.18672) and block reclamation (vToken, PagedEviction, KV-Compress) are known. The open part is the interaction under a cap factor, an open-loop arrival process and a correctness-counting metric. Absence from search is weak evidence.

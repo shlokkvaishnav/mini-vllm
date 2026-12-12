@@ -1,16 +1,17 @@
 # Empirical roadmap
 
-Proposed. Nothing is launched. Each step needs a registered SPEC and the owner's approval of compute. No research group has approved it. Resource figures are assumptions unless marked measured.
+Proposed. C1 is a working direction, not frozen. Nothing is launched. No GPU work, model download or heavy computation while the replica-diversity experiments run. Each step needs a registered SPEC and the owner's approval of compute. No research group has approved it. Resource figures are assumptions unless marked measured.
 
 | # | Step | Purpose | GPU estimate | Gate |
 |---|---|---|---|---|
-| 0 | Owner selects the topic. Repeat the literature search for the four gaps. | Avoid wasted work and scooping. | none | Owner decision |
+| 0 | Read in full the papers listed in `FOCUSED_LITERATURE_2026-12-12.md` (vToken, EpiKV, PagedEviction, KV-Compress, R-KV, others). Repeat the search for "open-loop" and correct-answer metrics. Register the CAT definition. | Fix what is known. Narrow Q-core. Decide if Q-block is open. | none | Owner review of the gap table |
 | 1 | Stage 0: reproduce one published eviction row; all-visible control; throughput at several batch sizes. | Validate the setup. | about 3 to 13 h, A100-class | Registered SPEC |
 | 2 | Stage A: policy x budget x cap accuracy and termination. | Candidate C2. Needed for C1. | about 8 to 43 h per model | Stage 0 passes |
-| 3 | Stage B: decode-step time against batch size and live KV, with compression active, in vLLM. | Calibrate the load model. | a few hours | Stage A decision |
-| 4 | Stage C: simulate correct-answer throughput under Poisson and bursty arrivals. Validate at about 3 real load points. | Candidate C1. | about 10 to 20 h | Stage B |
-| 5 | Decision. Write C1 if a ranking reversal or crossover exists. Otherwise write C2 and report the negative result. | | | |
-| 6 | Optional: Q2 mechanism (restoration, random controls). | Explain an effect found in Stage A. | not estimated | Effect found |
+| 3 | Stage B (mechanism): restoration and random-token controls. Measure hold time and blocks held by non-terminating runs. Classify 30 cap-hit runs per policy family. | Explain an effect found in Stage A. | not estimated | Effect found in A |
+| 4 | Stage C1: decode-step time against batch size and live KV, with compression active, in vLLM. Label M. | Calibrate the load model. | a few hours | Stage A decision |
+| 5 | Stage C2: CAT under Poisson and bursty open-loop arrivals. Real runs at about 3 load points (label M). A calibrated simulator fills the rest (label S, validation error reported). | Candidate C1. | about 10 to 20 h | Stage C1 |
+| 6 | Stage D: cross-engine validation. Repeat the decisive contrast in a second engine. Optional: Mini-vLLM block-size ablation if Q-block is open. | Test engine dependence. | not estimated | Decisive effect in C |
+| 7 | Decision. The evidence picks the paper: A alone, A+B, C, or a negative result. Do not plan one paper for all stages. | | | |
 
 ## Design card: Stage C
 - **Question.** Does the policy ranking by tokens per second equal the ranking by correct-answer throughput under load?
@@ -25,3 +26,14 @@ Proposed. Nothing is launched. Each step needs a registered SPEC and the owner's
 
 ## Not planned
 A new eviction policy or scheduler. Reconsider only if a specific failure is found that existing methods cannot address.
+
+## Design card: Q-block (conditional)
+- **Question.** At equal logical budget, with physical reclamation, does granularity (token versus block) or block size change termination rate and CAT on long reasoning traces?
+- **Variables.** Granularity, block size (8, 16, 32, 64), budget, cap. Dependent: termination rate, accuracy, allocated blocks, fragmentation factor, achieved capacity, CAT.
+- **Confounders.** Policy scoring overhead, repacking cost, kernel differences between engines, prompt mix.
+- **Baselines.** Token-level eviction without reclamation (logical only), token-level with repacking (vToken style), block-level eviction.
+- **Sample size.** Set from Stage A variance. At least 3 seeds.
+- **Uncertainty and tests.** Prompt-clustered bootstrap, paired differences, Holm over the declared family.
+- **Ablations and failure cases.** Block size sweep. Classify 30 cap-hit runs per arm.
+- **Interpretation.** Positive: a difference in termination or CAT that an interval excludes from zero at equal logical budget. Negative: granularity changes only the memory side. Inconclusive: engine differences exceed the effect.
+- **Gate.** Full-text check shows the question is open. Mini-vLLM GPU path verified. Owner approval of any engine change.
