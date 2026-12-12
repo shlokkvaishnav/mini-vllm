@@ -13,5 +13,7 @@
 | 2026-12-12 | Focused literature check: block-granular reclamation is partly covered (vToken, PagedEviction, KV-Compress, abstract level). Q-block becomes conditional. | `topic_selection/FOCUSED_LITERATURE_2026-12-12.md` |
 | 2026-12-12 | Add a legacy-replica archive step outside this repository. No effect on Mini-vLLM. | Owner request. Archive kept in a local folder, not on GitHub. |
 | 2026-12-12 | Full-text review of vToken, EpiKV, PagedEviction, KV-Compress, SABlock, Zipage, GrowPage. Narrow C1 to R1. Keep R2 (Mini-vLLM) conditional and R3 as companion. Do not freeze. | `topic_selection/FULLTEXT_REVIEW_2026-12-12.md`, `RANKED_QUESTIONS_2026-12-12.md` |
+| 2026-12-12 | Owner approves G0 (exploratory, R1 not frozen) and an R2 CPU gate. Both run on one niced core. Data: public R-KV validation records (Apache-2.0). | `experiments/g0_ranking_feasibility/`, `experiments/r2_allocator_gate/` |
+| 2026-12-12 | After the gates: no topic frozen. Provisional lead R2 with R1's weak form as a second half. Next: G1 trace collection when a GPU exists. | `topic_selection/R1_R2_FEASIBILITY_DECISION_2026-12-12.md` |
 
 Earlier decisions are in `provenance/DECISIONS_EXCERPT.md`.

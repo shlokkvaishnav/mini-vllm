@@ -6,11 +6,13 @@ This directory holds research preparation on inference efficiency. It is separat
 
 | Item | Status | Used Mini-vLLM? |
 |---|---|---|
+| G0 (R1 gate): rankings from released R-KV records | Done, exploratory. Offline proxies only. | No |
+| R2 gate: allocator replay | Done, exploratory. CPU simulation. | **Yes**: real `BlockManager` and scheduler rules |
 | E2: KV-cache eviction x cache budget x generation cap | Designed. Not launched. Needs GPU access. | No |
 | Q2: why eviction makes generations stop terminating (mechanism) | Designed. A local pilot was started and stopped. No eviction run was made. | No |
 | Q3: joint reasoning and serving (sample allocation, stopping, scheduling) | Exploratory simulations only. Assumed engine parameters. | No |
 
-No experiment in this directory used Mini-vLLM. The Q2 design argues against using it for Q2 (see `experiments/e2_kv_eviction/Q2_KV_LOOP_DESIGN.md`, section Resources). The pilot used Hugging Face `transformers` with an attention mask on an Apple M5 (MPS). The Q3 simulations use assumed engine timings.
+No experiment on a model used Mini-vLLM. Only the R2 allocator replay used its block manager (simulation, no model). The Q2 design argues against using it for Q2 (see `experiments/e2_kv_eviction/Q2_KV_LOOP_DESIGN.md`, section Resources). The pilot used Hugging Face `transformers` with an attention mask on an Apple M5 (MPS). The Q3 simulations use assumed engine timings.
 
 ## Engineering instrument and scientific contribution
 
@@ -27,7 +29,7 @@ These directions are proposals by the repository owner. No research group has ap
 
 ## Topic selection (2026-12-12)
 
-The owner chose C1 as a **provisional working direction** on 2026-12-12. The final contribution is not frozen. [`topic_selection/RECOMMENDATION.md`](topic_selection/RECOMMENDATION.md) recommends C1 (KV compression x generation budget x serving load, measured as correct-answer throughput), with the cap study as its first stage. See also `topic_selection/CANDIDATES.md`, `topic_selection/LITERATURE_FINDINGS.md`, `topic_selection/FOCUSED_LITERATURE_2026-12-12.md` `topic_selection/FULLTEXT_REVIEW_2026-12-12.md`, `topic_selection/RANKED_QUESTIONS_2026-12-12.md` and [`METRICS.md`](METRICS.md) (CAT definition, logical versus physical memory, evidence labels M/S/A/R).
+The owner chose C1 as a **provisional working direction** on 2026-12-12. The final contribution is not frozen. [`topic_selection/RECOMMENDATION.md`](topic_selection/RECOMMENDATION.md) recommends C1 (KV compression x generation budget x serving load, measured as correct-answer throughput), with the cap study as its first stage. See also `topic_selection/CANDIDATES.md`, `topic_selection/LITERATURE_FINDINGS.md`, `topic_selection/FOCUSED_LITERATURE_2026-12-12.md` `topic_selection/FULLTEXT_REVIEW_2026-12-12.md`, `topic_selection/RANKED_QUESTIONS_2026-12-12.md` `topic_selection/R1_R2_FEASIBILITY_DECISION_2026-12-12.md` (gates G0 and R2 replay: `experiments/g0_ranking_feasibility/`, `experiments/r2_allocator_gate/`) and [`METRICS.md`](METRICS.md) (CAT definition, logical versus physical memory, evidence labels M/S/A/R).
 
 ## Contents
 

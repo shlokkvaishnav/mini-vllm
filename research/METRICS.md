@@ -51,4 +51,5 @@ Tag every number in a table or a paper with one label.
 | **S** | Simulated. Inputs come from M numbers. The simulator validation error is reported. |
 | **A** | Assumed or analytic. No measurement behind it. |
 | **R** | Reported by another paper. Not reproduced here. |
+| **P** | Offline proxy computed from measured per-request records (for example KV-token-steps). It assumes a regime (memory bound, saturated) and is not a serving measurement. |
 A claim about serving behaviour needs label M for at least the load points that decide the conclusion. S may fill in other load points only when the validation error is below the effect size. The existing Q3 numbers are label A or S with assumed inputs.
