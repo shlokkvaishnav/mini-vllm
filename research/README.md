@@ -7,6 +7,7 @@ This directory holds research preparation on inference efficiency. It is separat
 | Item | Status | Used Mini-vLLM? |
 |---|---|---|
 | G0 (R1 gate): rankings from released R-KV records | Done, exploratory. Offline proxies only. | No |
+| G1: retention traces of existing policies | **Approved, prepared, queued. Not run.** Waits for an authorized GPU. 3 h target, 4 h cap. | Replay of measured traces through the real `BlockManager` (after the run) |
 | R2 gate: allocator replay | Done, exploratory. CPU simulation. | **Yes**: real `BlockManager` and scheduler rules |
 | E2: KV-cache eviction x cache budget x generation cap | Designed. Not launched. Needs GPU access. | No |
 | Q2: why eviction makes generations stop terminating (mechanism) | Designed. A local pilot was started and stopped. No eviction run was made. | No |

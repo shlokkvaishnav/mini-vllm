@@ -22,7 +22,7 @@ Run: `sh fetch_and_verify.sh ./data_raw && nice -n 19 python3 analyze_g0.py ./da
 - **E_kv**: correct answers per million *KV-token-steps*. A KV-token-step is one live cached token held for one decode step. For the full cache the live count grows with length. For R-KV it stops growing at budget + 128. This is a capacity proxy that assumes a memory-bound, saturated engine with a fixed pool. It assumes nothing about queues, arrival times, step time or other requests.
 - **E_kv if lengths were unchanged**: the same proxy computed with the full-cache run's lengths. The difference between the two shows what eviction-induced length change does to the proxy.
 - **waste**: share of KV-token-steps spent on requests that are not correct. **KV share in truncated runs**: share spent on requests that hit the cap.
-- **Measured wall time**: `gen_wall_s` from the source run. A measurement of a batch-16 Hugging Face harness, not of serving.
+- **Measured wall time**: `gen_wall_s` from the source run. A measurement of the source repository's FlashInfer paged-KV benchmark engine (page size 1), not of serving.
 Metric names and the counting rules for truncated and unfinished requests follow `research/METRICS.md`. Here "unfinished" does not occur (every request ended by stop or cap) and "timed out" is not defined (no deadline).
 
 ## What these records cannot show

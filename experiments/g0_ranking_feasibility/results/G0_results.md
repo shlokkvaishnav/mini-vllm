@@ -173,7 +173,7 @@ A run that exceeded the shorter cap counts as truncated. Valid because the cap o
 | 7b math | 8192 | fullkv:1 rkv512:4 rkv1024:3 rkv2048:2 | fullkv:4 rkv512:1 rkv1024:2 rkv2048:3 | 0.84 0.70 0.75 0.80 | 0.14 0.40 0.30 0.22 |
 | 7b math | 16384 | fullkv:1 rkv512:4 rkv1024:3 rkv2048:2 | fullkv:4 rkv512:1 rkv1024:2 rkv2048:3 | 0.86 0.73 0.77 0.83 | 0.10 0.29 0.20 0.17 |
 
-## Measured generation wall time in these runs (HF harness, eval batch 16; not a serving measurement)
+## Measured generation wall time in these runs (FlashInfer paged-KV engine of the R-KV repository, page size 1; not a serving measurement)
 
 | cell | config | gen_wall_s | output tok/s | correct per 100 s |
 |---|---|---|---|---|

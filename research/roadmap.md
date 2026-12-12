@@ -4,7 +4,7 @@ Proposed. C1 is a working direction, not frozen. Nothing is launched. No GPU wor
 
 | # | Step | Purpose | GPU estimate | Gate |
 |---|---|---|---|---|
-| 0b | Done 2026-12-12: G0 and the R2 CPU gate. See `topic_selection/R1_R2_FEASIBILITY_DECISION_2026-12-12.md`. Next gate G1: trace collection (about 2 to 4 GPU hours, estimate, needs owner approval and a GPU). | Decide R1 versus R2 by the rules in that file. | 2 to 4 h | Owner go-ahead |
+| 0b | Done 2026-12-12: G0 and the R2 CPU gate. See `topic_selection/R1_R2_FEASIBILITY_DECISION_2026-12-12.md`. Next gate G1: trace collection. Approved by the owner 2026-12-12 (3 h target, 4 h hard cap). Prepared and queued in `experiments/g1_trace_collection/`; waits for an authorized GPU. | Decide R1 versus R2 by the rules in that file. | 2 to 4 h | Owner go-ahead |
 | 0a | (done) Gate G0 (CPU only): from released per-request records, test if accuracy and CAT rankings can differ. See `topic_selection/RANKED_QUESTIONS_2026-12-12.md`. | Stop early if they never differ. | none | Owner approval to download small data |
 | 0 | Read in full the papers listed in `FOCUSED_LITERATURE_2026-12-12.md` (vToken, EpiKV, PagedEviction, KV-Compress, R-KV, others). Repeat the search for "open-loop" and correct-answer metrics. Register the CAT definition. | Fix what is known. Narrow Q-core. Decide if Q-block is open. | none | Owner review of the gap table |
 | 1 | Stage 0: reproduce one published eviction row; all-visible control; throughput at several batch sizes. | Validate the setup. | about 3 to 13 h, A100-class | Registered SPEC |

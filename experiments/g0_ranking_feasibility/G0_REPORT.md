@@ -34,7 +34,7 @@ Count of prompts truncated under one config only. Exact McNemar test, two-sided,
 - **Result 5 (inconclusive).** Accuracy rankings are cap-sensitive at short caps (2,048 is used by some papers). The differences between configs at those caps are 1 to 4 points on 100 prompts, within sampling noise. The result is a prompt for a real test, not a finding.
 
 ## 4. Measured wall time versus the proxy
-In the source harness (batch 16, H100) correct answers per 100 seconds are highest for the full cache on 7B MATH (6.11 against 2.64 to 3.96 for R-KV) and on 1.5B MATH (5.12 against 3.52 to 4.83). The memory-time proxy ranks them the other way. The difference is expected: that harness is not memory bound, and R-KV's compaction and longer outputs cost time. The comparison shows that a proxy benefit exists only in a memory-bound regime, which these records cannot establish. EpiKV and Zipage describe the same dependence.
+In the source benchmark engine (FlashInfer paged-KV, page size 1, one H100, batch size not recorded in `harvest.json`) correct answers per 100 seconds are highest for the full cache on 7B MATH (6.11 against 2.64 to 3.96 for R-KV) and on 1.5B MATH (5.12 against 3.52 to 4.83). The memory-time proxy ranks them the other way. The difference is plausible: that benchmark is probably not memory bound at its batch size, and R-KV's compaction and longer outputs cost time. The comparison shows that a proxy benefit exists only in a memory-bound regime, which these records cannot establish. EpiKV and Zipage describe the same dependence.
 
 ## 5. Does the proposed metric add information?
 - **Beyond accuracy and length:** no, for the offline proxy, in this data (Result 2).

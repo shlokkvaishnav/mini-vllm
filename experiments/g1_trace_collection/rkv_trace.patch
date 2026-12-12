@@ -1,0 +1,11 @@
+diff -ru a/HuggingFace/rkv/compression/r1_kv.py b/HuggingFace/rkv/compression/r1_kv.py
+--- a/HuggingFace/rkv/compression/r1_kv.py
++++ b/HuggingFace/rkv/compression/r1_kv.py
+@@ -80,6 +80,7 @@
+ 
+             # shape: (bsz, num_kv_heads, budget - window_size)
+             indices = final_score.topk(self.budget - self.window_size, dim=-1).indices
++            self._g1_last = (indices.detach(), kv_cache_len)  # G1 trace hook; read only, no effect on decisions
+ 
+             #####################################################
+             ###### Store evicted token indices start ############

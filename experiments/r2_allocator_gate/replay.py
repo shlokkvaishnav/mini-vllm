@@ -59,6 +59,11 @@ class Req:
                 self.live_blk[i] = self.block_table[i // self.bs]
         self.pending = 0
 
+    def on_preempt(self, mode, budget):
+        self.pending = self.P + self.g
+        if mode != "full":
+            self.pending = min(self.pending, budget + BUF - 1) if self.pending >= budget + BUF else self.pending
+
     def add_token(self, bm):
         """One decoded token. Scheduler already reserved a block if the tail was full."""
         if self.tail_written == self.bs:        # reserved block is the new tail
@@ -109,11 +114,14 @@ class Req:
             release_blocks(bm, self, drop)
             self.live -= k_drop * bs
 
-def simulate(reqs_spec, mode, budget, m, bs, pool_tokens, max_batch=256, seed=0):
+def simulate(reqs_spec, mode, budget, m, bs, pool_tokens, max_batch=256, seed=0, req_factory=None):
     rng = random.Random(seed)
     nb = pool_tokens // bs
     bm = BlockManager(nb, bs)
-    waiting = [Req(i, P, n, c, mode, budget, m, bs, rng) for i, (P, n, c) in enumerate(reqs_spec)]
+    if req_factory is None:
+        waiting = [Req(i, P, n, c, mode, budget, m, bs, rng) for i, (P, n, c) in enumerate(reqs_spec)]
+    else:                                   # G1: requests whose block demand comes from a measured trace
+        waiting = [req_factory(i, spec, bs) for i, spec in enumerate(reqs_spec)]
     running, done = [], []
     step = pre = recomputed = 0
     conc_sum = conc_steps = 0
@@ -127,9 +135,7 @@ def simulate(reqs_spec, mode, budget, m, bs, pool_tokens, max_batch=256, seed=0)
             r = running[i]
             if not bm.has_capacity_for_next_token(r):
                 running.pop(i); bm.free(r)
-                r.pending = r.P + r.g
-                if mode != "full":
-                    r.pending = min(r.pending, budget + BUF - 1) if r.pending >= budget + BUF else r.pending
+                r.on_preempt(mode, budget)
                 recomputed += r.P + r.g
                 waiting.insert(0, r); pre += 1
             i -= 1

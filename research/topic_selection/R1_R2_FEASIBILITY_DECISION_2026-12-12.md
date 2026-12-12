@@ -36,7 +36,7 @@ Scores are my judgement from 1 (weak) to 5 (strong), with the reason.
 - **What.** On one reasoning model (the 1.5B distilled model suffices), run two existing policies (R-KV and one other) and the full cache on about 100 MATH prompts. Record per-compaction keep masks (positions retained per layer, or per head if feasible), the outputs, and stop or cap status. Use released code only. Do not write a new policy.
 - **Why.** It measures the one assumption that drives R2's results (run length of evicted tokens) and gives a replicated termination measurement for R1's weaker form.
 - **Cost.** About 2 to 4 GPU hours on one A100 or H100 by my estimate. The source harness needed about 25 minutes per config for 100 MATH prompts on 1.5B. Mask logging adds overhead I cannot estimate.
-- **Not run.** It needs a GPU and the owner's go-ahead. It must wait until GPU access exists. Nothing in this repository needs it to start.
+- **Update (same day).** The owner approved G1 as a bounded run. The design changed after I read the code: the second policy is StreamingLLM (the pinned H2O baseline does not run in decode and SnapKV equals R-KV with `mix_lambda` 1.0), and the cap is 8,192 tokens. See `../../experiments/g1_trace_collection/PROTOCOL.md`. It is prepared and queued. It has not run, because no authorized GPU exists.
 
 ## Provisional recommendation (revisable)
 1. Keep both candidates alive. Do not freeze.

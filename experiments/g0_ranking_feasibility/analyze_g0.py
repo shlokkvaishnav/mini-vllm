@@ -243,7 +243,7 @@ for (model, ds), cs in sorted(cells.items()):
         P(f"| {model} {ds} | {cap} | {' '.join(f'{c}:{int(v)}' for c,v in zip(cfgs,ra))} | {' '.join(f'{c}:{int(v)}' for c,v in zip(cfgs,rk))} | {' '.join(f'{mm[c]['acc']:.2f}' for c in cfgs)} | {' '.join(f'{mm[c]['E_kv']:.2f}' for c in cfgs)} |")
 
 # measured single-stream wall time (not serving)
-P("\n## Measured generation wall time in these runs (HF harness, eval batch 16; not a serving measurement)\n")
+P("\n## Measured generation wall time in these runs (FlashInfer paged-KV engine of the R-KV repository, page size 1; not a serving measurement)\n")
 P("| cell | config | gen_wall_s | output tok/s | correct per 100 s |\n|---|---|---|---|---|")
 for (model, ds), cs in sorted(cells.items()):
     for cfg in CFG:

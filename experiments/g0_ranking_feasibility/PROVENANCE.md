@@ -8,7 +8,7 @@
 - Size: 27 record files (27 MB), `harvest.json` (51 KB). Downloaded on 2026-12-12 with the GitHub API. Nothing else was downloaded.
 
 ## What the data is
-These are the repository owner's own validation artifacts for a FlashInfer attention backend, not the main results of the R-KV paper, and not an independent replication. They were produced on one NVIDIA H100 with the repository's Hugging Face evaluation script (`eval_math.py`, batch size 16), `temperature 0.6`, `top_p 0.95`, `seed 42`, **one sample per prompt**, R-KV buffer 128.
+These are the repository owner's own validation artifacts for a FlashInfer attention backend, not the main results of the R-KV paper, and not an independent replication. They were produced on one NVIDIA H100 with the repository's FlashInfer backend (`FlashInfer/benchmark/eval_math.py`; a paged-KV engine with page size 1, so one slot equals one token; the script default batch size is 8 and `harvest.json` does not record the batch actually used), `temperature 0.6`, `top_p 0.95`, `seed 42`, **one sample per prompt**, R-KV buffer 128.
 
 | Item | Values |
 |---|---|
@@ -18,11 +18,15 @@ These are the repository owner's own validation artifacts for a FlashInfer atten
 | Fields per request | `idx`, `answer`, `output`, `output_tokens`, `prefill_tokens`, `num_compactions`, `finish_reason` (`stop` or `length`), plus dataset fields |
 | Fields in `harvest.json` | per run: accuracy (their evaluator), `gen_wall_s`, `output_tok_s`, `max_new_tokens`, sampling settings |
 
-Three facts that limit use:
+Four facts that limit use:
 1. **`snapkv1024` is not an independent SnapKV.** The run list shows it is the R-KV code with `--mix-lambda 1.0`, an importance-only score. I call it "importance-only". Comparing it with R-KV at the same budget (1.5B only) is the only same-budget policy comparison in the data.
 2. **One sample, one seed, 30 or 100 prompts per cell.** Outputs of a policy and the full cache are token-identical until the first compaction, then they diverge. A change after divergence mixes the policy effect with ordinary sampling variation. The data cannot separate the two.
-3. **`gen_wall_s` comes from a Hugging Face harness at batch 16.** It is a measured generation time of that harness. It is not a serving throughput.
+3. **`gen_wall_s` comes from that FlashInfer benchmark engine** (about 29 minutes for 100 MATH prompts on the 1.5B model, 179 output tokens per second). It is a measured generation time of a closed batch run. It is not a serving throughput.
+4. **The engine is not the Hugging Face reference code.** Its R-KV port was checked against the reference by the authors (`FlashInfer/tests/test_cross_repo_parity.py`); I did not run that check. Page size 1 means this engine cannot show any allocator fragmentation effect by construction.
 
 ## Verification
 - `RAW_MANIFEST.sha256` lists the hashes of the 27 record files and `harvest.json` as downloaded.
 - My grader reproduces the reported accuracy exactly on GSM8K and AIME. On MATH it is 2 to 3 points lower in all 10 configs. The cause is probably answer normalisation (the repository uses a richer LaTeX-aware evaluator). The ordering of configs by accuracy is the same as the reported ordering in every MATH cell. I did not tune the grader after seeing rankings.
+
+## Correction (2026-12-12, during G1 preparation)
+The first version of this file said the records came from a Hugging Face harness at batch 16. That was wrong. I read the source of the generating script (`FlashInfer/benchmark/eval_math.py`) while preparing G1 and corrected the text above. The G0 numbers do not change. The statement about the nature of `gen_wall_s` changes.
