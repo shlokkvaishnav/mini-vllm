@@ -172,6 +172,10 @@ research/        research preparation, separate from the engine (proposals, not 
 RESTORATION.md   where this code came from and why it left
 ```
 
+## Research component
+
+The engine is a standalone engineering project. A separate empirical research component studies interactions between KV-cache compression, generation budgets and serving load for reasoning models. It uses external engines and libraries, not this engine. It is proposed, not run. See [`research/README.md`](research/README.md) and [`research/topic_selection/RECOMMENDATION.md`](research/topic_selection/RECOMMENDATION.md). The topic is not yet selected.
+
 ## History
 
 The history is the original history. The first commit is 2026-06-22. The code lived in `llm-inference-engine`, then `layer-skip-refusal`, then `pruning-refusal-tradeoff`. See [`RESTORATION.md`](RESTORATION.md).

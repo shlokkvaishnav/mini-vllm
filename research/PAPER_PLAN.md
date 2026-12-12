@@ -12,7 +12,7 @@ This file lists what is missing before each direction could become a paper. It d
 | 4. Environment | Two separate environments, because the `transformers` pins of R-KV and the kvpress fork conflict. Check versions and flags on the GPU machine. | Open |
 | 5. Registration | Write the specification and the analysis rules. Freeze the analysis script by hash before any outcome is seen. | Open |
 | 6. Stage 0 gates | R-KV reproduction within sampling error. All-visible control equals full cache. Full-cache seed spread smaller than any policy effect. | Not run |
-| 7. Stage 1 | The comparison in `e2-kv-eviction/E2_GPU_SPEC.md`. Report all cells, including failed and censored ones. | Not run |
+| 7. Stage 1 | The comparison in `experiments/e2_kv_eviction/E2_GPU_SPEC.md`. Report all cells, including failed and censored ones. | Not run |
 | 8. Mechanism (only if Stage 1 shows an effect) | Q2 arms: random controls, category eviction, restoration forks. Use an established implementation. The local masking apparatus needs a fp32 replicate and a large-set restoration check first. | Not run |
 | 9. Second model family | Needed before a general claim. | Open |
 | 10. Writing | Figures: survival curves by policy and budget, policy x cap interaction, termination classes. Limits: censoring, selection of prompts, one benchmark. | Open |

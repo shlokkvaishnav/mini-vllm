@@ -1,6 +1,6 @@
 # Research record: joint reasoning and serving optimization (Q3)
 
-Status: exploratory simulations and a design note. No real serving system was measured. The least developed of the three directions. Written 2026-12-12 from `q3-joint-scheduling/`. Not approved by any research group.
+Status: exploratory simulations and a design note. No real serving system was measured. The least developed of the three directions. Written 2026-12-12 from `experiments/q3_joint_scheduling/`. Not approved by any research group.
 
 ## 1. Research problem
 Reasoning requests spend many samples and long generations. Two layers decide how much compute a request gets: a reasoning layer (how many samples, when to stop) and a serving layer (batching, priority, KV capacity). Published work tunes one layer at a time.
@@ -9,7 +9,7 @@ Reasoning requests spend many samples and long generations. Two layers decide ho
 Given that the value of one more sample is unknown and not concave (plurality voting), does the best stop or cancel threshold depend on the state of the serving system (queue length, KV load)? Does a joint policy beat the best separated policy by more than simulation noise?
 
 ## 3. Closest prior work
-See `literature/inference_efficiency_notes.md`, sections 1 and 3, and `q3-joint-scheduling/Q3_JOINT_SCHEDULING_LITERATURE_AND_PROBE.md`.
+See `literature/inference_efficiency_notes.md`, sections 1 and 3, and `experiments/q3_joint_scheduling/Q3_JOINT_SCHEDULING_LITERATURE_AND_PROBE.md`.
 - Stopping and allocation: Kalayci et al. 2510.01394, AdaBoN 2505.12050, Certaindex 2412.20993.
 - Risk-controlled stopping is already published (Conformal Thinking 2602.03814, CES 2610.25212, LearnStop 2606.30852). Adaptive stopping alone is not open.
 - Scheduling: Pascal 2602.11530, TRAIL 2410.01035, STAR 2510.13668. None models parallel samples, early termination of samples, or accuracy in the objective.
