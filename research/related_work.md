@@ -2,6 +2,7 @@
 
 Index only. Reading levels are in the files.
 - Focused check of seven areas (length inflation, cap sensitivity, non-termination, open-loop load, correctness-aware throughput, block granularity, rank stability): [`topic_selection/FOCUSED_LITERATURE_2026-12-12.md`](topic_selection/FOCUSED_LITERATURE_2026-12-12.md).
+- Full-text review and verified comparison matrix: [`topic_selection/FULLTEXT_REVIEW_2026-12-12.md`](topic_selection/FULLTEXT_REVIEW_2026-12-12.md). Ranked questions: [`topic_selection/RANKED_QUESTIONS_2026-12-12.md`](topic_selection/RANKED_QUESTIONS_2026-12-12.md).
 - Metric definitions: [`METRICS.md`](METRICS.md).
 - Closest papers for the proposed direction: [`topic_selection/LITERATURE_FINDINGS.md`](topic_selection/LITERATURE_FINDINGS.md).
 - Mechanism, stopping and scheduling literature: [`literature/inference_efficiency_notes.md`](literature/inference_efficiency_notes.md).

@@ -4,6 +4,7 @@ Proposed. C1 is a working direction, not frozen. Nothing is launched. No GPU wor
 
 | # | Step | Purpose | GPU estimate | Gate |
 |---|---|---|---|---|
+| 0a | Gate G0 (CPU only): from released per-request records, test if accuracy and CAT rankings can differ. See `topic_selection/RANKED_QUESTIONS_2026-12-12.md`. | Stop early if they never differ. | none | Owner approval to download small data |
 | 0 | Read in full the papers listed in `FOCUSED_LITERATURE_2026-12-12.md` (vToken, EpiKV, PagedEviction, KV-Compress, R-KV, others). Repeat the search for "open-loop" and correct-answer metrics. Register the CAT definition. | Fix what is known. Narrow Q-core. Decide if Q-block is open. | none | Owner review of the gap table |
 | 1 | Stage 0: reproduce one published eviction row; all-visible control; throughput at several batch sizes. | Validate the setup. | about 3 to 13 h, A100-class | Registered SPEC |
 | 2 | Stage A: policy x budget x cap accuracy and termination. | Candidate C2. Needed for C1. | about 8 to 43 h per model | Stage 0 passes |

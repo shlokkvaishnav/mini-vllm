@@ -27,7 +27,7 @@ These directions are proposals by the repository owner. No research group has ap
 
 ## Topic selection (2026-12-12)
 
-The owner chose C1 as a **provisional working direction** on 2026-12-12. The final contribution is not frozen. [`topic_selection/RECOMMENDATION.md`](topic_selection/RECOMMENDATION.md) recommends C1 (KV compression x generation budget x serving load, measured as correct-answer throughput), with the cap study as its first stage. See also `topic_selection/CANDIDATES.md`, `topic_selection/LITERATURE_FINDINGS.md`, `topic_selection/FOCUSED_LITERATURE_2026-12-12.md` and [`METRICS.md`](METRICS.md) (CAT definition, logical versus physical memory, evidence labels M/S/A/R).
+The owner chose C1 as a **provisional working direction** on 2026-12-12. The final contribution is not frozen. [`topic_selection/RECOMMENDATION.md`](topic_selection/RECOMMENDATION.md) recommends C1 (KV compression x generation budget x serving load, measured as correct-answer throughput), with the cap study as its first stage. See also `topic_selection/CANDIDATES.md`, `topic_selection/LITERATURE_FINDINGS.md`, `topic_selection/FOCUSED_LITERATURE_2026-12-12.md` `topic_selection/FULLTEXT_REVIEW_2026-12-12.md`, `topic_selection/RANKED_QUESTIONS_2026-12-12.md` and [`METRICS.md`](METRICS.md) (CAT definition, logical versus physical memory, evidence labels M/S/A/R).
 
 ## Contents
 
