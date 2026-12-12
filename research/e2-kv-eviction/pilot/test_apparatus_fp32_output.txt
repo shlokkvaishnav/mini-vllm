@@ -1,0 +1,14 @@
+dtype torch.float32 | model loaded; mps mem GB: 7.16
+prompt tokens 34
+[speed] plain 100 tokens (eager, no mask) 7.7s = 13.0 tok/s; mps mem GB 7.16
+[T0 nan check] NaN logits in plain run: 0 | decoded: Okay, so I need to find the sum of the first 10 positive even integers. Hmm, let me think about
+[T0 determinism] plain run repeated: tokens identical=True, max|logit diff|=0.00e+00
+[T1 all-visible mask] tokens identical to plain=True; 16.9 tok/s (custom loop)
+[T2 setup] random policy at budget 54: evicted 100 entries over 120 steps; first evictions [(20, [12]), (21, [14]), (22, [20])]
+[T2 mask vs physical removal] 120 steps with 100 evictions: max|logit diff| overall=1.621e-05 (noise floor 0.0e+00); argmax agree=1.000
+[T2 control] masked vs all-visible: max diff=1.387e+01 (should exceed the T2 diff)
+[T3 exclusion] max attention weight on masked positions = 0.000e+00; mean attention on visible = 4.000e-02
+[T3 restore] after unmasking, attention on restored positions: max=1.841e-01 (>0 expected); logits vs no-mask path max diff=0.00e+00
+[T4 fork] identical seeds/prefix: tokens identical=True; eviction schedules identical=True
+[T4b restore fork] restore at step 60: first differing token index = 68 (must be >= 61 or None)
+mps mem GB at end: 7.24 driver: 7.37

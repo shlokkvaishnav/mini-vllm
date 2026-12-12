@@ -1,0 +1,38 @@
+assumed: tau(b)=0.02+0.001*b s, CMAX=32, deadline=60.0s, N=4 samples/request, stop margin M=2
+rate(req/s) | stop prio ddl : accuracy@deadline (mean over 4 seeds), tokens/request
+ 0.10 | 0 0 0 : acc 0.729 (sd 0.017)  tok/req 2261
+ 0.10 | 0 0 1 : acc 0.729 (sd 0.017)  tok/req 2261
+ 0.10 | 0 1 0 : acc 0.729 (sd 0.017)  tok/req 2261
+ 0.10 | 0 1 1 : acc 0.729 (sd 0.017)  tok/req 2261
+ 0.10 | 1 0 0 : acc 0.729 (sd 0.017)  tok/req 2149
+ 0.10 | 1 0 1 : acc 0.729 (sd 0.017)  tok/req 2149
+ 0.10 | 1 1 0 : acc 0.729 (sd 0.017)  tok/req 2149
+ 0.10 | 1 1 1 : acc 0.729 (sd 0.017)  tok/req 2149
+
+ 0.20 | 0 0 0 : acc 0.728 (sd 0.020)  tok/req 2261
+ 0.20 | 0 0 1 : acc 0.728 (sd 0.020)  tok/req 2253
+ 0.20 | 0 1 0 : acc 0.730 (sd 0.016)  tok/req 2261
+ 0.20 | 0 1 1 : acc 0.730 (sd 0.016)  tok/req 2243
+ 0.20 | 1 0 0 : acc 0.728 (sd 0.020)  tok/req 2147
+ 0.20 | 1 0 1 : acc 0.727 (sd 0.020)  tok/req 2143
+ 0.20 | 1 1 0 : acc 0.728 (sd 0.017)  tok/req 2131
+ 0.20 | 1 1 1 : acc 0.729 (sd 0.016)  tok/req 2128
+
+ 0.30 | 0 0 0 : acc 0.297 (sd 0.099)  tok/req 2261
+ 0.30 | 0 0 1 : acc 0.650 (sd 0.028)  tok/req 2027
+ 0.30 | 0 1 0 : acc 0.713 (sd 0.024)  tok/req 2261
+ 0.30 | 0 1 1 : acc 0.721 (sd 0.012)  tok/req 1992
+ 0.30 | 1 0 0 : acc 0.354 (sd 0.119)  tok/req 2139
+ 0.30 | 1 0 1 : acc 0.664 (sd 0.027)  tok/req 1992
+ 0.30 | 1 1 0 : acc 0.720 (sd 0.023)  tok/req 1969
+ 0.30 | 1 1 1 : acc 0.719 (sd 0.013)  tok/req 1932
+
+ 0.45 | 0 0 0 : acc 0.069 (sd 0.018)  tok/req 2261
+ 0.45 | 0 0 1 : acc 0.349 (sd 0.030)  tok/req 1430
+ 0.45 | 0 1 0 : acc 0.696 (sd 0.017)  tok/req 2261
+ 0.45 | 0 1 1 : acc 0.703 (sd 0.015)  tok/req 1415
+ 0.45 | 1 0 0 : acc 0.075 (sd 0.017)  tok/req 2139
+ 0.45 | 1 0 1 : acc 0.361 (sd 0.030)  tok/req 1429
+ 0.45 | 1 1 0 : acc 0.707 (sd 0.012)  tok/req 1669
+ 0.45 | 1 1 1 : acc 0.705 (sd 0.010)  tok/req 1402
+

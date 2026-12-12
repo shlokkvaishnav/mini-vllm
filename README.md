@@ -168,6 +168,7 @@ tests/           correctness and unit tests
 notebooks/       Kaggle GPU notebook
 web/             Next.js scheduler lab (TypeScript port of the scheduler)
 docs/            verification record
+research/        research preparation, separate from the engine (proposals, not results; see research/README.md)
 RESTORATION.md   where this code came from and why it left
 ```
 

@@ -1,0 +1,14 @@
+questions with concave G_q(n) on 0..12 (MC noise included): 296 of 500
+mean marginal gain n->n+1 (all questions): [6.977e-01 6.000e-04 2.570e-02 1.080e-02 9.100e-03 5.300e-03 4.500e-03
+ 3.200e-03 2.400e-03 1.300e-03 1.600e-03 1.200e-03]
+
+budget(avg samples/question)  uniform  greedy1  DP-oracle(in-sample, held-out)  [all but DP in-sample are held-out]
+  2                      0.6989  0.7286  0.7599, 0.7540
+  3                      0.7241  0.7289  0.7736, 0.7688
+  4                      0.7357  0.7290  0.7740, 0.7690
+  6                      0.7498  0.7305  0.7740, 0.7690
+
+observable margin-stop (cap 12): margin -> (accuracy, avg samples)  | DP-oracle and uniform at the same avg samples
+margin 2: acc 0.7625 avg 3.80 | uniform 0.7334 | DP-oracle held-out 0.7690
+margin 3: acc 0.7613 avg 5.23 | uniform 0.7456 | DP-oracle held-out 0.7690
+margin 4: acc 0.7635 avg 6.32 | uniform 0.7510 | DP-oracle held-out 0.7690

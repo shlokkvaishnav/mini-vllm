@@ -1,0 +1,5 @@
+{"file": "screenA_113_full_20261211T123512.json", "qid": 113, "arm": "full", "seed": 0, "noise_seed": 1113, "budget": null, "n_gen": 2048, "eos": false, "dtype": "bf16", "t": "2026-12-11T12:36:57"}
+{"file": "screenA_246_full_20261211T123657.json", "qid": 246, "arm": "full", "seed": 0, "noise_seed": 1246, "budget": null, "n_gen": 2048, "eos": false, "dtype": "bf16", "t": "2026-12-11T12:38:39"}
+{"file": "screenA_350_full_20261211T123839.json", "qid": 350, "arm": "full", "seed": 0, "noise_seed": 1350, "budget": null, "n_gen": 2048, "eos": false, "dtype": "bf16", "t": "2026-12-11T12:40:17"}
+{"file": "screenA_121_full_20261211T124017.json", "qid": 121, "arm": "full", "seed": 0, "noise_seed": 1121, "budget": null, "n_gen": 2048, "eos": false, "dtype": "bf16", "t": "2026-12-11T12:41:48"}
+{"file": "screenA_265_full_20261211T124148.json", "qid": 265, "arm": "full", "seed": 0, "noise_seed": 1265, "budget": null, "n_gen": 1607, "eos": true, "dtype": "bf16", "t": "2026-12-11T12:42:58"}

@@ -1,0 +1,12 @@
+Loading weights:   0%|          | 0/339 [00:00<?, ?it/s]Loading weights: 100%|██████████| 339/339 [00:00<00:00, 10096.28it/s]
+diag/hf_q265_cap3000_seed1_20261211T124557.json n_gen 1756 eos True max p_eos 1.000e+00 tok/s 32.6
+Loading weights:   0%|          | 0/339 [00:00<?, ?it/s]Loading weights: 100%|██████████| 339/339 [00:00<00:00, 11554.09it/s]
+diag/hf_q113_cap4096_seed1_20261211T124735.json n_gen 2178 eos True max p_eos 1.000e+00 tok/s 23.1
+Loading weights:   0%|          | 0/339 [00:00<?, ?it/s]Loading weights: 100%|██████████| 339/339 [00:00<00:00, 6088.59it/s]
+2026-12-11 12:47:48.178 Python[16568:412659] Error getting visible function: 
+ (null) Unable to reach MTLCompilerService. The process is unavailable because the compiler is no longer active. Latest invalidation reason: Connection init failed at lookup with error 141 - Reentrancy avoided
+/AppleInternal/Library/BuildRoots/4~CaVdugBF2kVgVArKd4N-kwyR6QnwBtSD8yO3L8w/Library/Caches/com.apple.xbs/TemporaryDirectory.FRsYUQ/Sources/MetalPerformanceShaders/MPSCore/Utility/MPSKernelDAG.mm:1406: failed assertion `Error getting visible function: 
+ (null) Unable to reach MTLCompilerService. The process is unavailable because the compiler is no longer active. Latest invalidation reason: Connection init failed at lookup with error 141 - Reentrancy avoided'
+sh: line 1: 16568 Abort trap: 6           ./.venv/bin/python diag_hf.py 246 4096 1
+/opt/homebrew/Cellar/python@3.12/3.12.15/Frameworks/Python.framework/Versions/3.12/lib/python3.12/multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear to be 1 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '
