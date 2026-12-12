@@ -54,3 +54,7 @@ Provenance: extracted without edits from the private literature notes of 2026-12
 - **Net for gap A (scheduling):** across these, a joint formal model of accuracy-vs-compute and serving contention is absent; the work is heuristic. This rests on one search plus these reads. Not a novelty claim. Still to search: "queueing" + "best-of-N", "admission control for reasoning", "optimal stopping + batch serving".
 - **Net for gap B (KV loops):** mechanism still open. Interventions that would discriminate (restore subset; random eviction matched on budget; probe termination decision state) are not reported in any paper read.
 
+
+## Verification still needed (items about this area, copied without edits)
+- ARES paper identity.
+- A direct search for scheduling with parallel samples and early stopping.
