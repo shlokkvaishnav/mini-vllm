@@ -33,7 +33,7 @@ The code is about 2,300 lines in `mini_vllm/`. It uses Hugging Face `transformer
 | Paged prefill kernel | **Planned.** Prefill runs as one dense Hugging Face forward pass | none |
 | Chat endpoint, auth, rate limits, multi-process serving | **Not planned** | none |
 
-## How it works
+## Architecture
 
 ```
  POST /v1/completions (FastAPI, SSE)
@@ -63,7 +63,7 @@ The code is about 2,300 lines in `mini_vllm/`. It uses Hugging Face `transformer
 
 ### Measured on this machine (Apple M5 CPU, 2026-12-11, restoration run)
 
-**Tests.** `pytest tests/` gives 48 passed and 11 skipped, in 150 s. Python 3.12, torch 2.15.0, transformers 5.27.0. The 11 skips need CUDA: 10 Triton kernel tests and 1 real-model paged run with a TinyLlama download. `cd web && npm test` gives 5 passed.
+**Tests.** `pytest tests/` gives 48 passed and 11 skipped (restoration run: 150 s; re-run 2026-12-12: 58.8 s, Python 3.15.2, torch 2.15.0, transformers 5.27.1). The full record is in [`docs/VERIFICATION.md`](docs/VERIFICATION.md). The 11 skips need CUDA: 10 Triton kernel tests and 1 real-model paged run with a TinyLlama download. `cd web && npm test` gives 5 passed.
 
 **KV memory utilization** (`benchmarks/kv_memory_utilization.py`). This drives the real `BlockManager` with a seeded lognormal length workload (256 sequences, median 200 tokens, sigma 0.8, mean 272). It counts token slots. It does not measure speed or GPU memory. The length distribution is an assumption of the script.
 
@@ -99,7 +99,7 @@ The 2026-10-08 README recorded GPU results from a Kaggle T4 with TinyLlama-1.1B 
 | INT8 | 971 MB | 1.0000 | 41.9 tok/s |
 | INT4 | 486 MB | 0.9785 | 22.2 tok/s |
 
-The 2026-10-08 GQA optimization raised mini-vLLM at batch 8 from 209.8 to 325.3 tok/s. The commit changed four things at once, so no single change has a measured share. No comparison with real vLLM was ever run.
+How to read these tables: mini-vLLM at batch 8 (325.3 tok/s) is 6% above statically batched Hugging Face `generate()` (305.7 tok/s). That gap is smaller than the 10% run-to-run variation, so the data do not show that mini-vLLM is faster. They show that it is in the same range. Quantization lowered speed in every row. The 2026-10-08 GQA optimization raised mini-vLLM at batch 8 from 209.8 to 325.3 tok/s. The commit changed four things at once, so no single change has a measured share. No comparison with real vLLM was ever run.
 
 ## Run it locally
 
@@ -146,6 +146,13 @@ GPU-only tests skip when CUDA is missing. They need a GPU run before any claim a
 - No head-to-head result against vLLM exists.
 - The `web/` site has an old `basePath` (`/llm-inference-engine`). Set `NEXT_BASE_PATH` when you deploy it.
 
+## Reproducibility
+
+- **CPU results** (tests, KV memory utilization): run the commands in [`docs/VERIFICATION.md`](docs/VERIFICATION.md). The KV benchmark uses a fixed seed and gives the same table on every run.
+- **GPU results**: not reproduced in this repository state. To reproduce them, use a CUDA machine, install `.[gpu]` and run `notebooks/kaggle_gpu_benchmarks.ipynb` or the three GPU benchmark scripts. Record the GPU, driver, torch, triton and transformers versions with the numbers. Repeat each run at least 3 times and report the spread.
+- **Versions**: `pyproject.toml` sets lower bounds only. There is no lock file. Pin versions before you compare numbers across machines.
+- **History**: the commit history is the original history of the code. See [`RESTORATION.md`](RESTORATION.md).
+
 ## Repo layout
 
 ```
@@ -160,6 +167,7 @@ benchmarks/      baseline comparison, load test, quantization report, KV memory
 tests/           correctness and unit tests
 notebooks/       Kaggle GPU notebook
 web/             Next.js scheduler lab (TypeScript port of the scheduler)
+docs/            verification record
 RESTORATION.md   where this code came from and why it left
 ```
 
